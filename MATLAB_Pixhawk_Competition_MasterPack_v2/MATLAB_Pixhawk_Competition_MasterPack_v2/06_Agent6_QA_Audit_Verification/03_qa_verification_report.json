@@ -1,0 +1,191 @@
+{
+  "matlab_static_audit": [
+    {
+      "file": "build_starter_simulink_model.m",
+      "lines": 121,
+      "declared_symbol": "build_starter_simulink_model",
+      "name_matches_filename": true,
+      "delim_balance": {
+        "paren": 0,
+        "bracket": 0,
+        "brace": 0
+      },
+      "block_openers": 4,
+      "block_ends": 4,
+      "status": "PASS"
+    },
+    {
+      "file": "config_competition_params.m",
+      "lines": 73,
+      "declared_symbol": "config_competition_params",
+      "name_matches_filename": true,
+      "delim_balance": {
+        "paren": 0,
+        "bracket": 0,
+        "brace": 0
+      },
+      "block_openers": 1,
+      "block_ends": 1,
+      "status": "PASS"
+    },
+    {
+      "file": "evaluate_sim_to_real.m",
+      "lines": 113,
+      "declared_symbol": "evaluate_sim_to_real",
+      "name_matches_filename": true,
+      "delim_balance": {
+        "paren": 0,
+        "bracket": 0,
+        "brace": 0
+      },
+      "block_openers": 5,
+      "block_ends": 5,
+      "status": "PASS"
+    },
+    {
+      "file": "lock_mavlink_interface.m",
+      "lines": 187,
+      "declared_symbol": "lock_mavlink_interface",
+      "name_matches_filename": true,
+      "delim_balance": {
+        "paren": 0,
+        "bracket": 0,
+        "brace": 0
+      },
+      "block_openers": 25,
+      "block_ends": 25,
+      "status": "PASS"
+    },
+    {
+      "file": "lock_safety_envelope.m",
+      "lines": 130,
+      "declared_symbol": "lock_safety_envelope",
+      "name_matches_filename": true,
+      "delim_balance": {
+        "paren": 0,
+        "bracket": 0,
+        "brace": 0
+      },
+      "block_openers": 12,
+      "block_ends": 12,
+      "status": "PASS"
+    },
+    {
+      "file": "offline_plant_6dof_sim.m",
+      "lines": 36,
+      "declared_symbol": "offline_plant_6dof_sim",
+      "name_matches_filename": true,
+      "delim_balance": {
+        "paren": 0,
+        "bracket": 0,
+        "brace": 0
+      },
+      "block_openers": 3,
+      "block_ends": 3,
+      "status": "PASS"
+    },
+    {
+      "file": "run_competition_flight.m",
+      "lines": 235,
+      "declared_symbol": "run_competition_flight",
+      "name_matches_filename": true,
+      "delim_balance": {
+        "paren": 0,
+        "bracket": 0,
+        "brace": 0
+      },
+      "block_openers": 22,
+      "block_ends": 22,
+      "status": "PASS"
+    },
+    {
+      "file": "student_mission_controller.m",
+      "lines": 141,
+      "declared_symbol": "student_mission_controller",
+      "name_matches_filename": true,
+      "delim_balance": {
+        "paren": 0,
+        "bracket": 0,
+        "brace": 0
+      },
+      "block_openers": 11,
+      "block_ends": 11,
+      "status": "PASS"
+    }
+  ],
+  "cross_agent_consistency": [
+    {
+      "check": "Baseline_MATLAB_R2025b",
+      "status": "PASS",
+      "detail": "Referenced in 15 files"
+    },
+    {
+      "check": "RC_CH5_Override_Contract",
+      "status": "PASS",
+      "detail": "CH5 >= 1750 us threshold enforced identically in config & lock_safety_envelope.m"
+    },
+    {
+      "check": "Servo_CH9_Dropper_Contract",
+      "status": "PASS",
+      "detail": "Servo CH9 (1100 LOCK / 1900 RELEASE via MAV_CMD_DO_SET_SERVO=183) consistent"
+    },
+    {
+      "check": "MAVLink_MsgID84_TypeMask1479",
+      "status": "PASS",
+      "detail": "MsgID 84 & type_mask=1479 consistent across Agent 1 docs & Agent 2 MAVLink code"
+    },
+    {
+      "check": "Scoring_Formula_Consistency",
+      "status": "PASS",
+      "detail": "Rubric weights (30/40/20/10) and Sim-to-Real formula (E_max=2.0 m) aligned"
+    },
+    {
+      "check": "Hardware_Compliance_248_Restricted",
+      "status": "PASS",
+      "detail": "Pixhawk 2.4.8 restricted to bench/training; H7/F7 mandated for Final"
+    }
+  ],
+  "safety_envelope_unit_tests": [
+    {
+      "test": "NaN_Inf_Sanitization",
+      "status": "PASS"
+    },
+    {
+      "test": "Velocity_Limiter_Clamp",
+      "status": "PASS"
+    },
+    {
+      "test": "RC_CH5_Hard_Override",
+      "status": "PASS"
+    },
+    {
+      "test": "Heartbeat_Watchdog_Abort",
+      "status": "PASS"
+    },
+    {
+      "test": "Geofence_Breach_RTL",
+      "status": "PASS"
+    },
+    {
+      "test": "Dropper_Zone_Interlock",
+      "status": "PASS"
+    }
+  ],
+  "numerical_sim_to_real_verification": {
+    "sim_completed": true,
+    "real_completed": true,
+    "sim_duration_s": 34.25,
+    "real_duration_s": 31.65,
+    "rmse_3d_m": 0.4875,
+    "rmse_xy_m": 0.5019,
+    "rmse_alt_m": 0.1116,
+    "max_dev_3d_m": 0.9947,
+    "overshoot_sim_pct": 0.75,
+    "overshoot_real_pct": 2.02,
+    "drop_error_sim_m": 0.12,
+    "drop_error_real_m": 0.201,
+    "sim_to_real_score_20": 15.12,
+    "perturbation_profile": "tau_xy=0.43s (+23%), wind=[0.45,-0.35,0] m/s + 0.25 m/s gust, noise=0.05m"
+  },
+  "overall_qa_status": "PASS"
+}

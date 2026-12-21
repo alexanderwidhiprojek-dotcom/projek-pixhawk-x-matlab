@@ -1,0 +1,45 @@
+# ==============================================================================
+# PIXHAWK ARDUCOPTER 4.5.x — SETUP PARAMETER STANDAR UNTUK INTEGRASI MATLAB
+# Muat via Mission Planner -> Full Parameter List -> Compare Params (jangan timpa kalibrasi!)
+# ==============================================================================
+# EKF3 Sensor Fusion
+AHRS_EKF_TYPE,3
+EK3_ENABLE,1
+
+# Telemetry TELEM1 (MAVLink2 @ 57600 bps untuk Radio SiK; atau 921600 untuk direct UART)
+SERIAL1_PROTOCOL,2
+SERIAL1_BAUD,57
+SR1_POSITION,20
+SR1_EXTRA1,10
+SR1_EXTRA2,5
+SR1_EXT_STAT,2
+SR1_RC_CHAN,10
+
+# Flight Modes di RC Channel 5 (Saklar 3-Posisi: STABILIZE / LOITER / GUIDED)
+FLTMODE_CH,5
+FLTMODE1,0
+FLTMODE2,0
+FLTMODE3,5
+FLTMODE4,5
+FLTMODE5,4
+FLTMODE6,4
+
+# Failsafe & Geofence
+FS_GCS_ENABLE,1
+FS_GCS_TIMEOUT,3
+FS_THR_ENABLE,1
+FS_THR_VALUE,975
+FENCE_ENABLE,1
+FENCE_TYPE,3
+FENCE_ALT_MAX,10
+FENCE_RADIUS,25
+FENCE_ACTION,1
+
+# Aktuator AUX1 (SERVO9) dikontrol langsung dari MATLAB via MAV_CMD_DO_SET_SERVO (183)
+SERVO9_FUNCTION,0
+SERVO9_MIN,1000
+SERVO9_TRIM,1100
+SERVO9_MAX,2000
+
+# Proteksi Pre-Arm Wajib Aktif
+ARMING_CHECK,1

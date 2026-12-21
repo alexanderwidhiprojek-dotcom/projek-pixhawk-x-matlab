@@ -1,0 +1,31 @@
+{
+  "mission_completed_full_cycle": true,
+  "mission_duration_s": 18.91,
+  "final_landing_alt_m": 0.034,
+  "phase_timestamps_s": {
+    "pickup": 6.0,
+    "enter_tunnel": 8.0,
+    "ekf_gps": 9.77,
+    "exit_tunnel": 10.5,
+    "drop": 14.21,
+    "land_start": 16.41
+  },
+  "tunnel_max_lateral_m": 0.117,
+  "tunnel_max_alt_m": 1.325,
+  "tunnel_wall_clearance_pass": true,
+  "payload_drop_error_m": 0.1193,
+  "payload_drop_in_target_pass": true,
+  "pwm_chatter_no_lpf_us": 14.25,
+  "pwm_chatter_with_lpf_us": 3.32,
+  "pwm_chatter_reduction_pct": 76.7,
+  "final_battery_V": 16.13,
+  "final_battery_soc_pct": 99.1,
+  "live_6dof_mavlink_sitl_test": {
+    "passed": true,
+    "alt_after_takeoff_m": 0.69,
+    "x_after_fwd_m": 0.98,
+    "servo9_pwm": 1900,
+    "land_mode_set": 9
+  },
+  "matlab_syntax_audit": "10/10 PASS"
+}

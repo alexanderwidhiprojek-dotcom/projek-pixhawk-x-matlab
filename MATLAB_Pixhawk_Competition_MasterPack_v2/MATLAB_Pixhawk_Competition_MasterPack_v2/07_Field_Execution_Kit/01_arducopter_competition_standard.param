@@ -1,0 +1,71 @@
+# ==============================================================================
+# MATLAB x PIXHAWK COMPETITION — ARDUCOPTER 4.5.x STANDARD SAFETY & TELEM PARAMS
+# Versi: 2.0 (Baseline R2025b+ | Jalur B: MAVLink Offboard 1:1)
+#
+# CARA PAKAI DI MISSION PLANNER / QGC:
+#   1. Flash firmware ArduCopter 4.5.x (Pixhawk 6C / 6X / CubeOrangePlus).
+#   2. Lakukan kalibrasi unik per unit TERLEBIH DAHULU (Accel, Compass, Radio, ESC).
+#   3. Gunakan fitur "Compare Params" lalu muat file ini agar TIDAK menimpa
+#      parameter kalibrasi sensor (INS_*, COMPASS_OFS_*, RC*_MIN/MAX/TRIM).
+#   4. Reboot Pixhawk setelah Write Params, lalu verifikasi PreArm & CH5.
+# ==============================================================================
+
+# --- 1. Frame & EKF3 ---
+FRAME_CLASS,1
+FRAME_TYPE,1
+AHRS_EKF_TYPE,3
+EK3_ENABLE,1
+
+# --- 2. Telemetry Port TELEM1 (SiK Radio 433/915 MHz @ 57600 bps, MAVLink2) ---
+SERIAL1_PROTOCOL,2
+SERIAL1_BAUD,57
+SR1_POSITION,20
+SR1_EXTRA1,10
+SR1_EXTRA2,5
+SR1_EXTRA3,2
+SR1_EXT_STAT,2
+SR1_RC_CHAN,10
+
+# --- 3. Flight Modes & RC Channel 5 Hard Safety Override ---
+# Pastikan saklar 3-posisi CH5: ~1000=STABILIZE, ~1500=LOITER, ~2000=GUIDED
+FLTMODE_CH,5
+FLTMODE1,0
+FLTMODE2,0
+FLTMODE3,5
+FLTMODE4,5
+FLTMODE5,4
+FLTMODE6,4
+
+# --- 4. Geofence Keras (Silinder R=25m, Alt Max=10m -> RTL/Land) ---
+FENCE_ENABLE,1
+FENCE_TYPE,3
+FENCE_ALT_MAX,10
+FENCE_RADIUS,25
+FENCE_MARGIN,2
+FENCE_ACTION,1
+
+# --- 5. Failsafe GCS, RC, & Baterai 4S ---
+FS_GCS_ENABLE,1
+FS_GCS_TIMEOUT,3
+FS_THR_ENABLE,1
+FS_THR_VALUE,975
+BATT_LOW_VOLT,14.6
+BATT_CRT_VOLT,14.0
+BATT_FS_LOW_ACT,2
+BATT_FS_CRT_ACT,1
+
+# --- 6. Batas Kecepatan Navigasi Guided/WP (cm/s) ---
+WPNAV_SPEED,200
+WPNAV_SPEED_UP,100
+WPNAV_SPEED_DN,100
+PILOT_SPEED_UP,150
+
+# --- 7. Aktuator Payload Dropper (AUX1 = SERVO9 via MAV_CMD_DO_SET_SERVO=183) ---
+# WAJIB suplai BEC 5V terpisah pada servo rail Pixhawk!
+SERVO9_FUNCTION,0
+SERVO9_MIN,1000
+SERVO9_TRIM,1100
+SERVO9_MAX,2000
+
+# --- 8. Arming Safety (WAJIB = 1 untuk seluruh sesi terbang Hari 2) ---
+ARMING_CHECK,1

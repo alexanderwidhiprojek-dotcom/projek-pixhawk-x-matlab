@@ -1,0 +1,14 @@
+{
+  "locked_baseline": {
+    "lock_safety_envelope.m": "9b15dfed9daf50a7fe5d39eb5216c719000e57eac11ab2ce5a9132247e6f7b9b",
+    "lock_mavlink_interface.m": "ea21ba2d62d737aba8127a92c63dfba1b17c41425e17848ffa2f5c865fb97019",
+    "run_competition_flight.m": "6cd313d94cade34ad5b5553c7063cc2aabd310c4502d1c1de2116bac02734823",
+    "config_competition_params.m (safety_only)": "f44f482c8e8866097d131c896c04fbbbaaee15dc488dd13caf7b0fc384a6d769"
+  },
+  "teams": {
+    "Tim_Baseline_Demo": {
+      "student_controller_sha256": "54edc4d17371826c88dcc73c33276a7c9be3d1ec561eead79a94e23a943296cb",
+      "short_id": "54EDC4D1"
+    }
+  }
+}

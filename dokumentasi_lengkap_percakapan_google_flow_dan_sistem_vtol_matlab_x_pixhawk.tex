@@ -1,0 +1,219 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[a4paper, margin=2.3cm]{geometry}
+\usepackage{fontspec}
+\usepackage[indonesian, english, bidi=basic, provide=*]{babel}
+\babelprovide[import, onchar=ids fonts]{indonesian}
+\babelprovide[import, onchar=ids fonts]{english}
+\babelfont{rm}{Noto Sans}
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\definecolor{primary}{RGB}{20, 60, 110}
+\definecolor{accent}{RGB}{40, 100, 150}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primary,
+    urlcolor=accent,
+    pdftitle={Dokumentasi Percakapan: Google Flow dan Sistem VTOL MATLAB x Pixhawk}
+}
+
+\title{\textbf{\textcolor{primary}{Dokumentasi Lengkap Percakapan}}\\
+\large Google Flow, Riset Flight Controller Pixhawk, Arsitektur Sistem Kendali VTOL, dan Simulasi 6-DOF di MATLAB R2025b}
+\author{Ringkasan Teknis Sesi Diskusi}
+\date{20 Desember 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\vspace{0.5cm}
+\hrule
+\vspace{0.5cm}
+
+% =========================================================================
+\section{Google Flow: Batas Durasi 15 Detik dan Strategi Video 1 Menit}
+% =========================================================================
+
+\subsection{Mengapa Google Flow Membatasi 15 Detik per Klip Meski Paket Pro}
+Batas 15 detik pada Google Flow merupakan batasan teknis per sekali proses \textit{generate} (\textit{single clip}) dari model video AI, bukan pembatasan khusus pada paket langganan Pro:
+\begin{itemize}
+    \item \textbf{Konsistensi visual dan beban komputasi:} Render video berdurasi panjang dalam satu \textit{pass} rentan mengalami distorsi (\textit{morphing}, perubahan wajah/objek, atau fisika gerakan yang tidak wajar) serta memakan sumber daya komputasi jauh lebih besar.
+    \item \textbf{Manfaat paket Pro:} Langganan Pro berfokus pada kuota/kredit \textit{generate} yang lebih besar, akses kualitas output dan model lebih tinggi, serta kontrol kreatif tambahan---bukan durasi tanpa batas dalam satu kali render.
+    \item \textbf{Alur kerja berbasis adegan:} Google Flow dirancang layaknya alat \textit{filmmaking} berbasis potongan \textit{shot}, bukan pembuat video panjang sekali klik.
+\end{itemize}
+
+\subsection{Strategi Membuat Video Berdurasi 1 Menit}
+Untuk menghasilkan video sekitar 60 detik secara konsisten, ide dipecah menjadi 4--8 klip pendek dan dirangkai di \textbf{Scene Builder}:
+\begin{enumerate}
+    \item \textbf{Pecah ide menjadi daftar \textit{shot}:} Bagi alur per potongan 8--15 detik; satu prompt fokus pada satu aksi dan satu gerakan kamera.
+    \item \textbf{Kunci aset visual (\textit{Ingredients}):} Gunakan gambar referensi karakter, produk, atau latar melalui fitur \textit{Ingredients / Frames to Video} agar konsistensi visual terjaga.
+    \item \textbf{Masukkan klip pembuka ke \textit{Scene Builder}:} Pilih klip terbaik lalu klik \textit{Add to scene}.
+    \item \textbf{Perpanjang durasi dengan \textit{Extend} atau \textit{Jump To}:} Gunakan \textit{Extend} untuk melanjutkan langsung dari \textit{frame} terakhir, atau \textit{Jump To} untuk berpindah sudut kamera baru agar kualitas detail tidak mengalami \textit{drift} akibat \textit{extend} beruntun terlalu panjang.
+    \item \textbf{Finishing:} Potong (\textit{trim}) 1--2 detik bagian yang kaku, lalu lakukan penambahan musik utuh, \textit{voice-over}, atau teks di editor eksternal (CapCut, Premiere, DaVinci Resolve).
+\end{enumerate}
+
+% =========================================================================
+\section{Integrasi Awal Pixhawk dengan MATLAB R2025b}
+% =========================================================================
+
+\subsection{Dua Jalur Utama Integrasi}
+\begin{itemize}
+    \item \textbf{Jalur 1 -- Deploy Algoritma Kontrol Langsung (Code Generation):} Desain kontroler (PID custom, LQR, MPC, estimator) di Simulink, kompilasi otomatis ke C++, dan \textit{flash} langsung ke Pixhawk. Membutuhkan MATLAB, Simulink, UAV Toolbox, MATLAB/Simulink/Embedded Coder, serta WSL2 di Windows.
+    \item \textbf{Jalur 2 -- Komunikasi Offboard via MAVLink:} Pixhawk tetap menjalankan firmware bawaan (ArduPilot atau PX4), sementara MATLAB membaca telemetri, melakukan logging, atau mengirim perintah \textit{setpoint/waypoint} via USB, radio telemetri, atau Wi-Fi/UDP. Tidak memerlukan Embedded Coder maupun WSL2.
+\end{itemize}
+
+\subsection{Peran Mission Planner / QGroundControl vs MATLAB}
+Mission Planner (untuk ArduPilot) dan QGroundControl (untuk PX4) berfungsi sebagai \textit{Ground Control Station} (GCS) untuk operasional lapangan: kalibrasi sensor (IMU, kompas, RC, ESC), \textit{preflight check}, dan pemantauan telemetri ringan. Sementara itu, MATLAB/Simulink berfungsi sebagai alat desain kendali, simulasi SITL/HITL, analisis log penerbangan (\texttt{.ulg}/\texttt{.bin}), dan \textit{code generation}. Keduanya saling melengkapi.
+
+\subsection{Troubleshooting Koneksi Pixhawk 2.4.8 di MATLAB R2025b}
+Dalam pengujian awal koneksi Pixhawk 2.4.8 ke MATLAB R2025b pada port \texttt{COM13} (baud \texttt{115200}), ditemukan dan diselesaikan tiga kendala teknis utama:
+\begin{enumerate}
+    \item \textbf{\texttt{mavlinkio/connect} hanya menerima \texttt{"UDP"}:} Solusinya menggunakan objek \texttt{serialport} bawaan MATLAB dan melakukan decoding manual dengan \texttt{deserializemsg}.
+    \item \textbf{Tipe data \texttt{double} dari \texttt{read()}:} Fungsi \texttt{deserializemsg} mensyaratkan tipe \texttt{uint8}, sehingga pembacaan wajib di-cast menjadi \texttt{uint8(read(s, nBytes, "uint8"))}.
+    \item \textbf{Error \texttt{Message ID 178 is not defined in common.xml}:} Pesan ID 178 (\texttt{AHRS2}) merupakan pesan khusus ArduPilot, sehingga dialek harus diganti menjadi \texttt{mavlinkdialect("ardupilotmega.xml")} dan dibungkus \texttt{try/catch} serta \texttt{onCleanup} untuk menutup port serial secara aman.
+\end{enumerate}
+
+\subsection{Konteks Lomba KRTI Divisi VTOL dan Remote RC}
+\begin{itemize}
+    \item \textbf{Misi KRTI Divisi VTOL:} Otonom penuh yang menggabungkan \textbf{Zona Indoor (Non-GPS)}---hover stabil dengan Optical Flow + LiDAR, deteksi dan \textit{pick-up} objek, keluar melewati lorong---dan \textbf{Zona Outdoor (GPS)}---navigasi waypoint, deteksi \textit{dropzone} berbasis kamera, pelepasan \textit{payload}, serta pendaratan.
+    \item \textbf{Keamanan Remote RC:} Receiver RC tetap terhubung langsung ke port \texttt{RCIN} Pixhawk. Saklar 3-posisi pada Channel 5 (misal \texttt{STABILIZE/ALT\_HOLD}, \texttt{LOITER}, \texttt{GUIDED}) berfungsi sebagai \textit{hardware safety override} agar pilot dapat mengambil alih kendali seketika jika sistem otonom menyimpang.
+    \item \textbf{Integrasi Kamera:} Pixhawk tidak memproses video secara langsung. Untuk \textit{computer vision} (deteksi objek/lorong/dropzone), kamera dihubungkan ke \textit{Companion Computer} (Raspberry Pi / Jetson) yang berkomunikasi dengan Pixhawk melalui port \texttt{TELEM2} (MAVLink) atau Ethernet.
+\end{itemize}
+
+% =========================================================================
+\section{Riset dan Perbandingan Keluarga Flight Controller Pixhawk}
+% =========================================================================
+
+\subsection{Dukungan Resmi Add-On MATLAB R2025b dan Klarifikasi Model}
+\begin{itemize}
+    \item \textbf{Dua Add-On Resmi di MATLAB R2025b:} Selain \textit{UAV Toolbox Support Package for PX4 Autopilots}, mulai R2025b MathWorks juga merilis secara resmi \textit{UAV Toolbox Support Package for ArduPilot Autopilots} (mendukung ArduCopter, ArduPlane, SITL \textit{ArduPilot Host Target}, serta target resmi maupun \textit{ArduPilot Generic Board}).
+    \item \textbf{Klarifikasi "Pixhawk 4C":} Tidak ada model resmi bernama "Pixhawk 4C" dalam standar Pixhawk SIG/PX4 maupun katalog Holybro. Penyebutan di lapangan umumnya tertukar antara \textbf{Holybro Pixhawk 4 (FMUv5, \textit{discontinued})} dan \textbf{Holybro Pixhawk 6C (FMUv6C)}.
+    \item \textbf{Pixhawk 6C Mini vs 4 Mini:} Berbeda dari Pixhawk 4 Mini yang memangkas \textit{IO co-processor} (hanya 8 PWM), Pixhawk 6C Mini tetap membawa STM32H743 (480 MHz, 1 MB RAM, 2 MB Flash), IO processor STM32F103, Dual IMU berpemanas dan berisolasi getaran, serta 14 output PWM.
+\end{itemize}
+
+\subsection{Matriks Perbandingan Hardware Keluarga Pixhawk}
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}p{2.6cm}p{2.8cm}p{2.3cm}p{2.6cm}p{2.8cm}p{2.2cm}@{}}
+\toprule
+\textbf{Model Board} & \textbf{MCU \& Clock} & \textbf{RAM / Flash} & \textbf{IMU \& Baro} & \textbf{Simulink R2025b} & \textbf{Lua \& FFT} \\
+\midrule
+Pixhawk 2.4.8 (FMUv2/v3) & STM32F427 168 MHz & 256 KB / 1--2 MB & 2 IMU polos, 1 Baro & Tidak resmi (rawan overflow) & Diblokir F4 / Terbatas \\
+\addlinespace
+Pixhawk 4 (FMUv5, Disc.) & STM32F765 216 MHz & 512 KB / 2 MB & 2 IMU polos, 1 Baro & Resmi (ArduPilot \& PX4) & Terbatas heap 512 KB \\
+\addlinespace
+Pixhawk 6C / 6C Mini & STM32H743 480 MHz & 1 MB / 2 MB & 2 IMU isolasi + heater, 1 Baro & Resmi (ArduPilot \& PX4) & Penuh \& lancar \\
+\addlinespace
+Pixhawk 6X (FMUv6X) & STM32H753 480 MHz & 1 MB / 2 MB & 3 IMU isolasi + heater, 2 Baro & Resmi (ArduPilot \& PX4) & Penuh + Ethernet 100M \\
+\addlinespace
+Cube Orange / Orange+ & STM32H753 / H757 400 MHz & 1 MB / 2 MB & 3 IMU isolasi + heater, 2 Baro & Resmi (ArduPilot \& PX4) & Penuh \& sangat stabil \\
+\bottomrule
+\end{tabular}
+\caption{Perbandingan spesifikasi utama keluarga Pixhawk untuk implementasi MATLAB R2025b dan VTOL.}
+\end{table}
+
+\subsection{Keunggulan Cube Orange+ dan Board H7 Dibanding Pixhawk 2.4.8}
+\begin{itemize}
+    \item \textbf{ArduPilot Lua Scripting:} Diblokir di chip F4 (2.4.8), tetapi berjalan penuh di H7 untuk otomasi onboard (seperti \textit{switching} otomatis EKF3 Indoor--Outdoor).
+    \item \textbf{Deploy Simulink C++:} Didukung resmi pada F7/H7; pada 2.4.8 sering gagal karena batas flash 1 MB (\texttt{fmuv2}) dan keterbatasan bootloader.
+    \item \textbf{Kapasitas Memori untuk Multi-Sensor:} RAM 1 MB dan Flash 2 MB penuh memungkinkan aktivasi bersamaan EKF3, GPS, Optical Flow, LiDAR, IMU Batch Sampling (FFT), dan jembatan ROS 2 (MicroXRCE DDS) tanpa risiko kehabisan memori.
+    \item \textbf{Catatan Khusus Board:} Pixhawk 6C pada PX4 R2025b memerlukan \texttt{pip install empy==3.3.4} jika build gagal. Cube Orange (H753) dan Cube Orange+ (H757) memakai target firmware terpisah, mengekspos dua port COM (Bootloader vs Main Comms), dan unit Orange+ baru di PX4 v1.14.x mungkin memerlukan pembaruan bootloader melalui QGroundControl Console.
+\end{itemize}
+
+% =========================================================================
+\section{Arsitektur Sistem Kendali dan Avionik VTOL (MATLAB $\times$ Pixhawk)}
+% =========================================================================
+
+\subsection{Pembagian Loop Kendali Bertingkat (Cascaded Control)}
+Sistem dirancang dengan pemisahan dua loop agar kode inti tetap konsisten lintas board:
+\begin{itemize}
+    \item \textbf{Outer Loop (20--50 Hz):} Menjalankan \textit{Guidance / State Machine}, fusi sensor \textit{Bumpless EKF}, Position P ($\mathbf{v}_{sp} = K_{p,\text{pos}}\mathbf{e}_p$), dan Velocity PID dengan \textit{anti-windup clamping} pada sumbu Z untuk menahan gangguan massa saat \textit{pick-up/drop payload}. Akselerasi horizontal diproyeksikan ke frame \textit{body-heading} untuk menghasilkan referensi sikap $(\phi_{\text{des}}, \theta_{\text{des}})$ dan gaya dorong total $T_{\text{des}}$.
+    \item \textbf{Inner Loop (250--400 Hz):} Menjalankan Attitude P $\to$ Body-Rate PID (dengan \textit{derivative-on-measurement} dan \textit{Low-Pass Filter} pada gyro serta suku D) menuju \textit{Control Allocator}.
+\end{itemize}
+
+Pada jalur \textbf{General (Semua Pixhawk, wajib untuk 2.4.8)}, \textit{inner loop} dijalankan secara native oleh firmware Pixhawk sementara MATLAB/Companion menjalankan \textit{outer loop} 20 Hz via MAVLink (\texttt{SET\_POSITION\_TARGET\_LOCAL\_NED}, MsgID 84). Pada jalur \textbf{Onboard Simulink (Pixhawk 4, 6C, 6X, Cube)}, kedua loop dapat di-compile langsung ke FC menggunakan \textit{Rate Transition} $50 \to 250\text{ Hz}$.
+
+\subsection{Control Allocation (Mixer Quad-X)}
+Pemetaan gaya dorong total dan momen body ke gaya dorong 4 motor menggunakan matriks efektivitas $B$:
+\begin{equation}
+\mathbf{u} =
+\begin{bmatrix}
+T \\ \tau_\phi \\ \tau_\theta \\ \tau_\psi
+\end{bmatrix}
+= B \mathbf{f}_{\text{motor}} =
+\begin{bmatrix}
+1 & 1 & 1 & 1 \\
+-d & d & d & -d \\
+d & -d & d & -d \\
+k_\tau & k_\tau & -k_\tau & -k_\tau
+\end{bmatrix}
+\begin{bmatrix}
+f_1 \\ f_2 \\ f_3 \\ f_4
+\end{bmatrix}
+\end{equation}
+dengan $d = L\sqrt{2}/2$ adalah proyeksi lengan rotor dan $k_\tau$ adalah rasio torsi yaw terhadap thrust. Allocator dilengkapi \textbf{desaturasi berprioritas} agar otoritas momen Roll/Pitch/Yaw tetap terjaga saat mendekati batas thrust maksimum, kemudian dipetakan secara kuadratik ($\sqrt{f}$) ke rentang PWM $[1100, 1950]\ \mu\text{s}$.
+
+\subsection{Fusi Sensor EKF dan Transisi Bumpless Indoor--Outdoor}
+\begin{itemize}
+    \item \textbf{Kompensasi Tilt LiDAR:} Pengukuran jarak ke tanah diproyeksikan terhadap sudut sikap:
+    \begin{equation}
+    z_{\text{NED}} = -r_{\text{lidar}} \cos\phi \cos\theta
+    \end{equation}
+    selama $|\phi|, |\theta| < 30^\circ$, dan otomatis beralih ke barometer jika keluar dari rentang valid LiDAR.
+    \item \textbf{Hysteresis dan Bumpless Offset Alignment:} Untuk mencegah lonjakan posisi (\textit{position jump}) saat berpindah dari koordinat lokal indoor (Optical Flow + LiDAR) ke koordinat global outdoor (GPS), perpindahan \texttt{INDOOR\_FLOW} $\to$ \texttt{OUTDOOR\_GPS} hanya terjadi setelah GPS stabil (\texttt{fix} $\ge 3$, satelit $\ge 10$, HDOP $\le 1.5$) selama beberapa siklus berturut-turut. Pada momen transisi, sistem mengunci offset:
+    \begin{equation}
+    \Delta \mathbf{p}_{xy} = \mathbf{p}_{\text{gps}} - \hat{\mathbf{p}}_{\text{local}}
+    \end{equation}
+    sehingga estimasi posisi tetap kontinu tanpa sentakan pada kontroler. Untuk board STM32H7, mekanisme \textit{hysteresis} ini juga diimplementasikan secara onboard melalui skrip Lua (\texttt{ekf\_bumpless\_switch.lua}).
+\end{itemize}
+
+% =========================================================================
+\section{Simulasi 6-DOF Lengkap dan Hasil Verifikasi}
+% =========================================================================
+
+\subsection{Tiga Jalur Simulasi yang Dibangun}
+Paket simulasi (\texttt{VTOL\_MATLAB\_Pixhawk\_Full\_Simulation.zip}) menyediakan tiga lingkungan uji yang saling terintegrasi:
+\begin{enumerate}
+    \item \textbf{Simulasi 3D Arena KRTI VTOL di MATLAB (\texttt{sim\_vtol\_3d\_arena.m}):} Dinamika benda tegar 6-DOF, lag motor/ESC orde-1, model baterai 4S LiPo (\textit{voltage sag}), gangguan angin lateral outdoor $1.8\text{ N}$, \textit{bumpless EKF}, \textit{visual servoing} kamera bawah di \textit{dropzone}, dan kinematika jatuh bebas parabolik \textit{payload}.
+    \item \textbf{Builder Model Simulink SIL Terhubung Penuh (\texttt{build\_vtol\_closedloop\_sil\_slx.m}):} Membangun \texttt{VTOL\_ClosedLoop\_SIL.slx} secara programatik dengan kode MATLAB Function asli di setiap blok (\textit{Guidance}, \textit{Cascaded Controller + LPF}, \textit{Quad-X Allocator}, \textit{Plant 6-DOF}, dan \textit{Unit Delay} $T_s = 0.004\text{ s}$).
+    \item \textbf{Simulator Fisika 6-DOF MAVLink v2 SITL (\texttt{mock\_vtol\_6dof\_sitl.py}):} Server fisika 100 Hz berbasis UDP MAVLink v2 biner untuk menguji \texttt{PixhawkHAL.m} secara \textit{end-to-end} (\texttt{GUIDED}, \texttt{ARM}, \texttt{TAKEOFF}, \texttt{Velocity NED}, \texttt{DO\_SET\_SERVO}, \texttt{LAND}, dan \textit{RC CH5 Override}) sebelum pindah ke hardware fisik.
+\end{enumerate}
+
+\subsection{Ringkasan Metrik Hasil Verifikasi}
+Penerapan \textit{Low-Pass Filter} bertingkat (outer velocity/D-term $8\text{ Hz}$, gyro $30\text{ Hz}$, inner D-term $18\text{ Hz}$, dan \textit{thrust smoothing}) berhasil menekan fluktuasi sinyal PWM (\textit{chatter}) secara drastis sebesar \textbf{76,7\%}.
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}p{7.2cm}p{5.5cm}c@{}}
+\toprule
+\textbf{Skenario / Parameter Pengujian} & \textbf{Hasil Terukur} & \textbf{Status} \\
+\midrule
+Siklus Misi Penuh 3D Arena (Takeoff $\to$ Pick-Up $\to$ Lorong $\to$ Drop $\to$ Land) & Selesai dalam $18.91\text{ s}$, alt akhir $0.034\text{ m}$ & PASS \\
+\addlinespace
+Clearance Lorong ($X \in [5,8]\text{ m}$, batas $\pm 1.2\text{ m} \times 2.6\text{ m}$) & Deviasi lateral maks $0.117\text{ m}$, alt maks $1.325\text{ m}$ & PASS \\
+\addlinespace
+Transisi Bumpless EKF (Bias origin GPS $2.16\text{ m}$) & Pindah mulus di $t = 9.77\text{ s}$ (Error XY $0.232\text{ m}$ vs Naive $2.176\text{ m}$) & PASS \\
+\addlinespace
+Akurasi Jatuh Parabolik Payload (Target $R = 0.5\text{ m}$) & Error $0.119\text{ m}$ di dalam lingkaran target & PASS \\
+\addlinespace
+Reduksi PWM Chatter Motor 1 (Tanpa LPF vs Dengan LPF) & $14.25\ \mu\text{s} \to 3.32\ \mu\text{s}$ ($-76.7\%$) & PASS \\
+\addlinespace
+Tegangan Baterai 4S LiPo Akhir Misi & $16.13\text{ V}$ (sisa SoC $99.1\%$) & PASS \\
+\addlinespace
+Uji Live UDP 6-DOF MAVLink v2 SITL & Naik $0.69\text{ m}$, maju $0.98\text{ m}$, CH9=$1900\ \mu\text{s}$, Mode=LAND & PASS \\
+\addlinespace
+Audit Sintaks Seluruh Skrip MATLAB & 10/10 file paket simulasi \& 11/11 file sistem PASS & PASS \\
+\bottomrule
+\end{tabular}
+\caption{Ringkasan hasil verifikasi simulasi 6-DOF dan pengujian protokol MAVLink v2.}
+\end{table}
+
+\end{document}
